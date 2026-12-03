@@ -1,0 +1,62 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import center_card, page_head, empty with context %}
+{% set heading = 'محلات قطع الغيار' if f.kind == 'parts' else ('مراكز الصيانة' if f.kind == 'service' else 'كل المراكز') %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+{% call page_head(heading, 'دوّر بالمنطقة والقسم والماركة، وشوف مين مفتوح دلوقتي ومين الأعلى تقييمًا.', 'fa-cogs' if f.kind == 'parts' else 'fa-tools') %}
+    <span class="chip chip-dark-c"><i class="fas fa-list"></i> {{ centers|length }} نتيجة</span>
+{% endcall %}
+
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row" aria-label="النوع">
+            <a href="{{ url_for('centers', **clean(f, kind='', cat='')) }}" class="{{ 'active' if not f.kind }}">الكل</a>
+            {% for key, label in KINDS.items() %}
+                <a href="{{ url_for('centers', **clean(f, kind=key, cat='')) }}" class="{{ 'active' if f.kind == key }}"><i class="fas {{ KIND_ICONS[key] }}"></i> {{ 'مراكز الصيانة' if key == 'service' else 'قطع الغيار' }}</a>
+            {% endfor %}
+            {% if my_area %}<a href="{{ url_for('centers', **clean(f, area=my_area)) }}" class="{{ 'active' if f.area == my_area }}"><i class="fas fa-location-arrow"></i> في منطقتي ({{ my_area }})</a>{% endif %}
+            <a href="{{ url_for('centers', **clean(f, open='' if f.open else '1')) }}" class="{{ 'active' if f.open }}"><i class="fas fa-door-open"></i> مفتوح دلوقتي</a>
+        </div>
+
+        <form class="filter-bar" method="get" role="search">
+            <input type="hidden" name="kind" value="{{ f.kind }}">
+            {% if f.open %}<input type="hidden" name="open" value="1">{% endif %}
+            <div class="search">
+                <i class="fas fa-search"></i>
+                <label class="visually-hidden" for="q">بحث</label>
+                <input class="form-control" type="search" id="q" name="q" value="{{ f.q }}" placeholder="اسم المركز أو الخدمة أو الشارع…">
+            </div>
+            <label class="visually-hidden" for="area">المنطقة</label>
+            <select class="form-select" id="area" name="area">
+                <option value="">كل المناطق</option>
+                {% for a in AREAS %}<option {{ 'selected' if f.area == a }}>{{ a }}</option>{% endfor %}
+            </select>
+            <label class="visually-hidden" for="cat">القسم</label>
+            <select class="form-select" id="cat" name="cat">
+                <option value="">كل الأقسام</option>
+                {% for k in all_cats if not f.kind or k.kind == f.kind %}<option value="{{ k.id }}" {{ 'selected' if f.cat == k.id|string }}>{{ k.name }}{% if not f.kind %} ({{ KINDS[k.kind] }}){% endif %}</option>{% endfor %}
+            </select>
+            <label class="visually-hidden" for="brand">الماركة</label>
+            <select class="form-select" id="brand" name="brand">
+                <option value="">كل الماركات</option>
+                {% for b in BRANDS %}<option {{ 'selected' if f.brand == b }}>{{ b }}</option>{% endfor %}
+            </select>
+            <label class="visually-hidden" for="sort">الترتيب</label>
+            <select class="form-select" id="sort" name="sort">
+                {% for key, label in SORTS.items() %}<option value="{{ key }}" {{ 'selected' if f.sort == key }}>{{ label }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-filter"></i> تصفية</button>
+            {% if f.q or f.area or f.cat or f.brand or f.open %}<a class="btn btn-ghost" href="{{ url_for('centers', kind=f.kind) }}">مسح</a>{% endif %}
+        </form>
+
+        {% if centers %}
+            <div class="center-grid">
+                {% for c in centers %}{{ center_card(c, cats[c.id], favs) }}{% endfor %}
+            </div>
+        {% else %}
+            {{ empty('fa-search-location', 'مفيش نتايج بالشروط دي', 'جرّب تشيل فلتر أو تختار منطقة قريبة. ولو تعرف مركز كويس اقترحه علينا.', url_for('my_requests', kind=f.kind or 'service'), 'اقترح مركز') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, csrf with context %}
+{% block title %}التوعية{% endblock %}
+
+{% block content %}
+{{ page_head('محتوى التوعية', 'نصايح ومقالات قصيرة عن الصيانة والسلامة بتظهر في صفحة التوعية.', 'fa-lightbulb') }}
+<section class="section-sm">
+    <div class="container admin-split">
+        <form method="post" class="side-form card-c card-pad {{ 'editing' if editing }}" data-validate>
+            {{ csrf() }}
+            {% if editing %}<input type="hidden" name="edit" value="{{ editing.id }}">{% endif %}
+            <h2>{{ 'تعديل النصيحة' if editing else 'نصيحة جديدة' }}</h2>
+            <div class="row g-2">
+                <div class="col-8"><label class="form-label" for="topic">الموضوع</label><select class="form-select" id="topic" name="topic">{% for k, v in TIP_TOPICS.items() %}<option value="{{ k }}" {{ 'selected' if form.topic == k }}>{{ v }}</option>{% endfor %}</select></div>
+                <div class="col-4"><label class="form-label" for="minutes">دقايق</label><input class="form-control" type="number" id="minutes" name="minutes" min="1" max="30" value="{{ form.minutes }}"></div>
+            </div>
+            <div data-field><label class="form-label" for="title">العنوان</label><input class="form-control" id="title" name="title" value="{{ form.title }}" required minlength="5" maxlength="100"></div>
+            <div data-field><label class="form-label" for="summary">ملخص</label><input class="form-control" id="summary" name="summary" value="{{ form.summary }}" required minlength="10" maxlength="200"></div>
+            <div data-field><label class="form-label" for="body">المحتوى</label><textarea class="form-control" id="body" name="body" rows="6" required minlength="20" maxlength="5000">{{ form.body }}</textarea><div class="form-hint">كل نقطة في سطر، وهتظهر كخطوات مرقّمة.</div></div>
+            <div><span class="form-label d-block">الأيقونة</span><div class="icon-pick">{% for icon in TIP_ICONS %}<label><input type="radio" name="icon" value="{{ icon }}" {{ 'checked' if form.icon == icon or (not form.icon and loop.first) }}><span><i class="fas {{ icon }}"></i></span><span class="visually-hidden">{{ icon }}</span></label>{% endfor %}</div></div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> {{ 'حفظ التعديل' if editing else 'انشر' }}</button>
+            {% if editing %}<a class="btn btn-ghost" href="{{ url_for('admin_tips') }}">إلغاء</a>{% endif %}
+        </form>
+        <div class="row-list">
+            {% for t in tips %}
+                <div class="card-c row-item {{ 'editing' if editing and editing.id == t.id }}">
+                    <span class="row-ic"><i class="fas {{ t.icon }}"></i></span>
+                    <div class="row-body"><h3>{{ t.title }}</h3><p>{{ TIP_TOPICS[t.topic] }} · {{ t.summary }}</p></div>
+                    <div class="row-actions">
+                        <a class="btn btn-ghost btn-sm" href="{{ url_for('tip', tip_id=t.id) }}" aria-label="عرض"><i class="far fa-eye"></i></a>
+                        <a class="btn btn-soft btn-sm" href="{{ url_for('admin_tips', edit=t.id) }}" aria-label="تعديل"><i class="fas fa-pen"></i></a>
+                        <form method="post" action="{{ url_for('tip_delete', tip_id=t.id) }}" data-confirm="تحذف «{{ t.title }}»؟">{{ csrf() }}<button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

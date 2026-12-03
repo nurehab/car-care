@@ -1,0 +1,109 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, cover, csrf with context %}
+{% block title %}{{ 'تعديل مركز' if item else 'إضافة مركز' }}{% endblock %}
+
+{% block content %}
+{{ page_head('تعديل «' ~ item.name ~ '»' if item else 'إضافة مركز جديد', 'بيانات المركز اللي هتظهر للمستخدمين: الخدمات والمواعيد والتواصل.', 'fa-pen' if item else 'fa-plus') }}
+<section class="section-sm">
+    <div class="container">
+        {% if from_request %}
+            <div class="notice notice-green"><i class="fas fa-inbox"></i><span>بتضيف المركز اللي اقترحه المستخدم في طلب رقم {{ from_request.id }}. أول ما تحفظ، الطلب هيتقفل والمستخدم هيوصله إشعار.</span></div>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" class="admin-split" data-validate>
+            {{ csrf() }}
+            {% if from_request %}<input type="hidden" name="request" value="{{ from_request.id }}">{% endif %}
+            <aside class="side-form card-c card-pad">
+                <h2>الصورة والحالة</h2>
+                <div class="photo-preview" id="photoPreview">{% if item and item.image %}<img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="">{% else %}{{ cover({'kind': form.kind, 'image': None, 'name': ''}) }}{% endif %}</div>
+                <div>
+                    <label class="form-label" for="image">صورة المركز <small class="text-muted-c">(اختياري، لحد 5 ميجا)</small></label>
+                    <input class="form-control" type="file" id="image" name="image" accept="image/png,image/jpeg,image/webp,image/gif">
+                </div>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="certified" {{ 'checked' if form.certified }}> <span><b>مركز معتمد</b> <small class="text-muted-c d-block">يظهر عليه شارة «معتمد» ويطلع الأول في البحث.</small></span></label>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="is_active" {{ 'checked' if form.is_active }}> <span><b>ظاهر للمستخدمين</b></span></label>
+                <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-save"></i> حفظ المركز</button>
+                <a class="btn btn-ghost" href="{{ url_for('center', center_id=item.id) if item else url_for('admin_centers') }}">إلغاء</a>
+            </aside>
+
+            <div class="d-grid gap-4">
+                <div class="card-c card-pad d-grid gap-3">
+                    <h2 class="h5 m-0">البيانات الأساسية</h2>
+                    <div>
+                        <span class="form-label d-block">النوع</span>
+                        <div class="choice-row" id="kindPick">
+                            {% for key, label in KINDS.items() %}<label><input type="radio" name="kind" value="{{ key }}" {{ 'checked' if form.kind == key }} required><span><i class="fas {{ KIND_ICONS[key] }}"></i> {{ label }}</span></label>{% endfor %}
+                        </div>
+                    </div>
+                    <div data-field><label class="form-label" for="name">اسم المركز</label><input class="form-control" id="name" name="name" value="{{ form.name }}" required minlength="3" maxlength="80"></div>
+                    <div data-field><label class="form-label" for="description">الوصف</label><textarea class="form-control" id="description" name="description" rows="3" required minlength="10" maxlength="600">{{ form.description }}</textarea></div>
+                    <div class="row g-3">
+                        <div class="col-md-4" data-field><label class="form-label" for="area">المنطقة</label>
+                            <select class="form-select" id="area" name="area" required><option value="">اختار</option>{% for a in AREAS %}<option {{ 'selected' if form.area == a }}>{{ a }}</option>{% endfor %}</select></div>
+                        <div class="col-md-8" data-field><label class="form-label" for="address">العنوان بالتفصيل</label><input class="form-control" id="address" name="address" value="{{ form.address }}" required minlength="5" maxlength="200"></div>
+                        <div class="col-md-6" data-field><label class="form-label" for="phone">التليفون</label><input class="form-control ltr text-end" id="phone" name="phone" value="{{ form.phone }}" required pattern="01[0125][0-9]{8}" data-msg="11 رقم ويبدأ بـ 01."></div>
+                        <div class="col-md-6" data-field><label class="form-label" for="whatsapp">واتساب <small class="text-muted-c">(اختياري)</small></label><input class="form-control ltr text-end" id="whatsapp" name="whatsapp" value="{{ form.whatsapp }}" pattern="01[0125][0-9]{8}" data-msg="11 رقم ويبدأ بـ 01."></div>
+                    </div>
+                </div>
+
+                <div class="card-c card-pad d-grid gap-3">
+                    <h2 class="h5 m-0">المواعيد والأسعار</h2>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3" data-field><label class="form-label" for="open_time">بيفتح</label><input class="form-control" type="time" id="open_time" name="open_time" value="{{ form.open_time }}" required></div>
+                        <div class="col-6 col-md-3" data-field><label class="form-label" for="close_time">بيقفل</label><input class="form-control" type="time" id="close_time" name="close_time" value="{{ form.close_time }}" required></div>
+                        <div class="col-md-3"><label class="form-label" for="closed_day">يوم الأجازة</label>
+                            <select class="form-select" id="closed_day" name="closed_day"><option value="-1" {{ 'selected' if form.closed_day == '-1' }}>شغال كل يوم</option>{% for d in range(7) %}<option value="{{ d }}" {{ 'selected' if form.closed_day == d|string }}>{{ WEEKDAYS[d] }}</option>{% endfor %}</select></div>
+                        <div class="col-md-3"><label class="form-label" for="price_level">مستوى الأسعار</label>
+                            <select class="form-select" id="price_level" name="price_level">{% for k, v in PRICE_LEVELS.items() %}<option value="{{ k }}" {{ 'selected' if form.price_level == k|string }}>{{ v }}</option>{% endfor %}</select></div>
+                    </div>
+                    <div class="form-hint mt-0">لو بيقفل بعد نص الليل اكتب ميعاد القفل عادي (مثلًا 2:00 ص).</div>
+                    <div><label class="form-label" for="services">الخدمات والأسعار</label>
+                        <textarea class="form-control" id="services" name="services" rows="5" maxlength="2000" placeholder="تغيير زيت وفلتر | 450&#10;فحص كمبيوتر | 300">{{ form.services }}</textarea>
+                        <div class="form-hint">كل خدمة في سطر، واكتب السعر بعد علامة | (لو مجانية اكتب 0، ولو مش عارف السعر سيبه).</div></div>
+                </div>
+
+                <div class="card-c card-pad d-grid gap-3">
+                    <h2 class="h5 m-0">الأقسام والماركات</h2>
+                    <div>
+                        <span class="form-label d-block">الأقسام <small class="text-muted-c">(اختار واحد على الأقل)</small></span>
+                        <div class="check-grid" id="catGrid">
+                            {% for k in categories %}<label data-kind="{{ k.kind }}" class="{{ 'hide' if k.kind != form.kind }}"><input type="checkbox" name="categories" value="{{ k.id }}" {{ 'checked' if k.id in form.categories }}> <i class="fas {{ k.icon }}"></i> {{ k.name }}</label>{% endfor %}
+                        </div>
+                    </div>
+                    <div>
+                        <span class="form-label d-block">الماركات <small class="text-muted-c">(سيبها فاضية = كل الماركات)</small></span>
+                        <div class="check-grid">{% for b in BRANDS %}<label><input type="checkbox" name="brands" value="{{ b }}" {{ 'checked' if b in form.brands }}> {{ b }}</label>{% endfor %}</div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block page_js %}
+<script>
+    // Show only the sections of the chosen kind, and preview the chosen photo.
+    (function () {
+        var grid = document.getElementById('catGrid');
+        document.querySelectorAll('#kindPick input').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                grid.querySelectorAll('label').forEach(function (label) {
+                    var match = label.dataset.kind === radio.value;
+                    label.classList.toggle('hide', !match);
+                    if (!match) { label.querySelector('input').checked = false; }
+                });
+            });
+        });
+        var file = document.getElementById('image'), preview = document.getElementById('photoPreview');
+        file.addEventListener('change', function () {
+            if (file.files && file.files[0]) {
+                var img = document.createElement('img');
+                img.alt = '';
+                img.src = URL.createObjectURL(file.files[0]);
+                preview.innerHTML = '';
+                preview.appendChild(img);
+            }
+        });
+    })();
+</script>
+{% endblock %}

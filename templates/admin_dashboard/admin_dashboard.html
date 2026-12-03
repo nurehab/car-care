@@ -1,0 +1,62 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, stars with context %}
+{% block title %}لوحة التحكم{% endblock %}
+
+{% block content %}
+{% call page_head('التقارير', 'نظرة سريعة على المراكز والمستخدمين والتقييمات.', 'fa-chart-pie') %}
+    <a class="btn btn-acc" href="{{ url_for('center_form') }}"><i class="fas fa-plus"></i> إضافة مركز</a>
+{% endcall %}
+
+<section class="section-sm">
+    <div class="container">
+        <div class="grid-4">
+            <a class="stat" href="{{ url_for('admin_centers', kind='service') }}"><span class="stat-icon dark"><i class="fas fa-tools"></i></span><div><strong>{{ stats.service }}</strong><span>مركز صيانة</span></div></a>
+            <a class="stat" href="{{ url_for('admin_centers', kind='parts') }}"><span class="stat-icon"><i class="fas fa-cogs"></i></span><div><strong>{{ stats.parts }}</strong><span>محل قطع غيار</span></div></a>
+            <a class="stat" href="{{ url_for('admin_users') }}"><span class="stat-icon green"><i class="fas fa-users"></i></span><div><strong>{{ stats.users }}</strong><span>مستخدم · {{ stats.cars }} عربية</span></div></a>
+            <a class="stat" href="{{ url_for('admin_requests') }}"><span class="stat-icon {{ 'red' if stats.requests else 'acc' }}"><i class="fas fa-inbox"></i></span><div><strong>{{ stats.requests }}</strong><span>طلب إضافة مستني</span></div></a>
+            <a class="stat" href="{{ url_for('admin_reviews') }}"><span class="stat-icon amber"><i class="fas fa-star"></i></span><div><strong>{{ stats.avg }}</strong><span>متوسط {{ stats.reviews }} تقييم</span></div></a>
+            <a class="stat" href="{{ url_for('admin_reviews', tab='feedback') }}"><span class="stat-icon acc"><i class="far fa-comment-dots"></i></span><div><strong>{{ stats.feedback.a or 0 }}</strong><span>تقييم النظام ({{ stats.feedback.n }} رأي)</span></div></a>
+            <a class="stat" href="{{ url_for('admin_tips') }}"><span class="stat-icon"><i class="fas fa-lightbulb"></i></span><div><strong>{{ stats.tips }}</strong><span>نصيحة توعوية</span></div></a>
+            <a class="stat" href="{{ url_for('admin_categories') }}"><span class="stat-icon dark"><i class="fas fa-layer-group"></i></span><div><strong>{{ by_cat|length }}</strong><span>قسم</span></div></a>
+        </div>
+
+        <div class="grid-2 mt-4">
+            <div class="card-c card-pad">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="h5 m-0">المراكز حسب المنطقة</h2>
+                    <div class="legend"><span>صيانة</span><span class="parts">قطع غيار</span></div>
+                </div>
+                {% set top_n = by_area[0].n if by_area else 1 %}
+                {% for row in by_area %}
+                    <div class="bar-row"><span>{{ row.area }}</span><span class="bar"><i style="width: {{ row.service / top_n * 100 }}%"></i><i class="parts" style="width: {{ row.parts / top_n * 100 }}%"></i></span><b>{{ row.n }}</b></div>
+                {% endfor %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-3">الأقسام الأكثر انتشارًا</h2>
+                {% set top_c = (by_cat[0].n or 1) if by_cat else 1 %}
+                {% for row in by_cat[:8] %}
+                    <div class="bar-row"><span><i class="fas {{ row.icon }} text-muted-c"></i> {{ row.name }}</span><span class="bar"><i class="{{ row.kind }}" style="width: {{ row.n / top_c * 100 }}%"></i></span><b>{{ row.n }}</b></div>
+                {% endfor %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-2">الأعلى تقييمًا</h2>
+                {% for c in top %}
+                    <a class="dash-row" href="{{ url_for('center', center_id=c.id) }}"><span class="row-ic {{ c.kind }}" style="width:38px;height:38px;font-size:14px"><i class="fas {{ KIND_ICONS[c.kind] }}"></i></span>
+                        <span class="flex-grow-1"><b>{{ c.name }}</b><small>{{ c.area }} · {{ c.reviews_count }} تقييم</small></span>{{ stars(c.rating) }} <b>{{ c.rating }}</b></a>
+                {% else %}<p class="text-muted-c mb-0">لسه مفيش تقييمات.</p>{% endfor %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-2">الصيانات اللي المستخدمين بيسجّلوها</h2>
+                {% set top_s = by_service[0].n if by_service else 1 %}
+                {% for row in by_service %}
+                    <div class="bar-row"><span><i class="fas {{ PLAN[row.service].icon }} text-muted-c"></i> {{ PLAN[row.service].name }}</span><span class="bar"><i style="width: {{ row.n / top_s * 100 }}%"></i></span><b>{{ row.n }}</b></div>
+                {% else %}<p class="text-muted-c mb-0">لسه محدش سجّل صيانة.</p>{% endfor %}
+                <h2 class="h5 mt-4 mb-2">طلبات الإضافة الجديدة</h2>
+                {% for r in pending %}
+                    <a class="dash-row" href="{{ url_for('admin_requests') }}"><span class="flex-grow-1"><b>{{ r.name }}</b><small>{{ KINDS[r.kind] }} · {{ r.area }} · من {{ r.user_name }}</small></span><i class="fas fa-chevron-left text-muted-c"></i></a>
+                {% else %}<p class="text-muted-c mb-0">مفيش طلبات مستنية. 👌</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

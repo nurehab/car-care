@@ -1,0 +1,16 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import center_card, page_head, empty with context %}
+{% block title %}المحفوظات{% endblock %}
+
+{% block content %}
+{{ page_head('المحفوظات', 'المراكز والمحلات اللي حفظتها عشان ترجعلها بسرعة.', 'fa-heart') }}
+<section class="section-sm">
+    <div class="container">
+        {% if centers %}
+            <div class="center-grid">{% for c in centers %}{{ center_card(c, cats[c.id], favs) }}{% endfor %}</div>
+        {% else %}
+            {{ empty('fa-heart', 'لسه ما حفظتش أي مركز', 'دوس على القلب في كارت أي مركز عشان يتحفظ هنا.', url_for('centers'), 'دوّر على مركز') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

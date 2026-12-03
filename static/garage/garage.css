@@ -1,0 +1,41 @@
+/* «جراجي»: car cards, odometer LCD, maintenance schedule and log. */
+.car-card { padding: 22px; margin-bottom: 20px; border-top: 5px solid var(--pri); }
+.car-top { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; margin-bottom: 16px; }
+.car-id { display: flex; align-items: center; gap: 14px; flex: 1 1 260px; min-width: 0; }
+.car-ic { width: 60px; height: 60px; display: grid; place-items: center; flex: none; border-radius: 18px; background: var(--band); color: #D4F53C; font-size: 24px; }
+.car-id h2 { margin: 0; font-size: 1.4rem; }
+.car-id h2 small, .car-hero h1 small { color: var(--muted); font-family: var(--font-body); font-size: .6em; }
+.odo { color: var(--muted); font-size: 14px; }
+.svc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; }
+.svc-cols .svc-row:nth-child(2) { border-top: 0; }
+@media (max-width: 767.98px) { .svc-cols { grid-template-columns: minmax(0, 1fr); } .svc-cols .svc-row:nth-child(2) { border-top: 1px solid var(--line); } }
+
+.car-hero { padding: 26px 0 30px; color: var(--band-ink); background: radial-gradient(500px 220px at 90% 0%, rgba(212, 245, 60, .18), transparent 70%), linear-gradient(135deg, var(--band), var(--band-2)); }
+.car-hero h1 { margin: 0; color: #fff; }
+.car-hero .gauge { --track: rgba(255, 255, 255, .12); }
+.car-hero .gauge::before { background: conic-gradient(from -90deg, var(--gc) calc(var(--v) * 1.8deg), rgba(255, 255, 255, .12) 0 180deg, transparent 0); }
+.car-hero .gauge .gauge-val b { color: #fff; }
+.car-hero .gauge .gauge-val small { color: var(--band-muted); }
+.back-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--band-muted); font-weight: 700; font-size: 14px; }
+.back-link:hover { color: #D4F53C; }
+.car-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto 260px; gap: 24px; align-items: center; }
+.odo-lcd { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 10px; background: #0B100E; color: #D4F53C; border: 1px solid #000; box-shadow: inset 0 0 0 2px #2C3A33;
+    font-family: 'Courier New', monospace; font-size: 1.2rem; font-weight: 700; letter-spacing: 3px; text-shadow: 0 0 6px rgba(212, 245, 60, .6); }
+.odo-lcd i { color: #3DDC97; font-size: .9rem; text-shadow: none; }
+.odo-lcd small { font-size: .7rem; color: #9FB0A6; letter-spacing: 1px; text-shadow: none; }
+.km-form .form-label { color: var(--band-ink); }
+@media (max-width: 991.98px) { .car-hero-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.car-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.car-layout aside { position: sticky; top: 100px; }
+@media (max-width: 991.98px) { .car-layout { grid-template-columns: minmax(0, 1fr); } .car-layout aside { position: static; } }
+.log-form { border-top: 5px solid var(--acc); }
+.log-form h2 i { color: var(--pri-text); }
+.log-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.log-row:first-of-type { border-top: 0; }
+.log-row small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.log-row form { margin: 0; }
+.log-row > b { white-space: nowrap; }
+.min-w-0 { min-width: 0; }
+.edit-car summary { cursor: pointer; font-weight: 700; color: var(--pri-text); }
+@media (max-width: 575.98px) { .svc-row { flex-wrap: wrap; } .svc-row .svc-main { flex-basis: calc(100% - 60px); } .svc-row .svc-state { margin-inline-start: 54px; } }

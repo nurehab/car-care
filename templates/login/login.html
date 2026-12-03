@@ -1,0 +1,43 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import csrf with context %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-side">
+                <h2>أهلًا بيك تاني 👋</h2>
+                <p>ادخل عشان تكمّل متابعة عربيتك.</p>
+                <ul>
+                    <li><i class="fas fa-warehouse"></i> جدول صيانة عربيتك في «جراجي»</li>
+                    <li><i class="fas fa-heart"></i> المراكز اللي حفظتها</li>
+                    <li><i class="fas fa-star"></i> قيّم المراكز وساعد غيرك</li>
+                </ul>
+            </div>
+            <form method="post" class="auth-form d-grid gap-3" data-validate>
+                {{ csrf() }}
+                <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+                <div><h1>تسجيل الدخول</h1><p class="mb-0">ما عندكش حساب؟ <a href="{{ url_for('register', next=request.args.get('next')) }}">اعمل حساب في دقيقة</a></p></div>
+                <div data-field>
+                    <label class="form-label" for="email">الإيميل</label>
+                    <input class="form-control ltr text-end" id="email" type="email" name="email" value="{{ email }}" required autocomplete="email" autofocus>
+                </div>
+                <div data-field>
+                    <label class="form-label" for="password">كلمة المرور</label>
+                    <div class="password-wrap">
+                        <input class="form-control" id="password" type="password" name="password" required autocomplete="current-password">
+                        <button type="button" class="icon-btn" data-toggle-password="password" aria-label="إظهار كلمة المرور"><i class="far fa-eye"></i></button>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-sign-in-alt"></i> دخول</button>
+                <div class="demo-box">
+                    <b>حسابات للتجربة</b> (كلمة المرور <code>12345</code>):<br>
+                    الأدمن: <code>admin@gmail.com</code> · سواق: <code>ahmed@car.com</code>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

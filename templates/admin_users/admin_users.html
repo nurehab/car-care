@@ -1,0 +1,37 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, avatar, empty, csrf with context %}
+{% block title %}المستخدمين{% endblock %}
+
+{% block content %}
+{{ page_head('المستخدمين', 'إيقاف أو حذف حسابات المستخدمين.', 'fa-users') }}
+<section class="section-sm">
+    <div class="container">
+        <form class="filter-bar" method="get">
+            <div class="search"><i class="fas fa-search"></i><label class="visually-hidden" for="q">بحث</label><input class="form-control" type="search" id="q" name="q" value="{{ q }}" placeholder="الاسم أو الإيميل أو الموبايل"></div>
+            <button class="btn btn-primary" type="submit">بحث</button>
+        </form>
+        {% if users %}
+        <div class="table-wrap">
+            <table class="table-c">
+                <thead><tr><th>المستخدم</th><th>الموبايل</th><th>المنطقة</th><th>نشاطه</th><th>الحالة</th><th></th></tr></thead>
+                <tbody>
+                {% for u in users %}
+                    <tr class="{{ 'off' if not u.is_active }}">
+                        <td><div class="d-flex align-items-center gap-2">{{ avatar(u.name, 'sm') }}<span><span class="cell-title">{{ u.name }}</span><span class="cell-sub d-block ltr text-end">{{ u.email }}</span></span></div></td>
+                        <td class="ltr text-end">{{ u.phone }}</td>
+                        <td>{{ u.area or '—' }}</td>
+                        <td class="cell-sub">{{ u.cars_count }} عربية · {{ u.reviews_count }} تقييم · {{ u.requests_count }} طلب</td>
+                        <td>{% if u.is_active %}<span class="badge-s s-active">شغال</span>{% else %}<span class="badge-s s-hidden">موقوف</span>{% endif %}</td>
+                        <td><div class="row-actions">
+                            <form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}">{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm" type="submit">{{ 'إيقاف' if u.is_active else 'تفعيل' }}</button></form>
+                            <form method="post" action="{{ url_for('admin_user_delete', user_id=u.id) }}" data-confirm="هتحذف حساب {{ u.name }} وكل عربياته وتقييماته نهائيًا. متأكد؟" data-confirm-label="احذف">{{ csrf() }}<button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                        </div></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}{{ empty('fa-users', 'مفيش مستخدمين', 'جرّب بحث تاني.') }}{% endif %}
+    </div>
+</section>
+{% endblock %}

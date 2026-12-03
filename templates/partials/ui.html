@@ -1,0 +1,133 @@
+{# Small reusable pieces of UI. Import with: {% from 'partials/ui.html' import center_card, ... with context %} #}
+
+{% macro avatar(name, size='md') -%}
+    <span class="avatar avatar-{{ size }} tone-{{ (name|length) % 4 }}" aria-hidden="true">{{ name|initials }}</span>
+{%- endmacro %}
+
+{% macro stars(rating) -%}
+    {% set r = (rating or 0)|round|int %}
+    <span class="stars" aria-label="{{ rating or 0 }} من 5">
+        {%- for n in range(1, 6) %}<i class="{{ 'fas' if n <= r else 'far' }} fa-star"></i>{% endfor -%}
+    </span>
+{%- endmacro %}
+
+{# «مفتوح الآن» pill: rendered by the server, kept live by app.js #}
+{% macro open_pill(c) -%}
+    {% set state = open_state(c) %}
+    <span class="open-pill {{ 'is-open' if state[0] }}" data-open="{{ c.open_time }}" data-close="{{ c.close_time }}" data-off="{{ c.closed_day }}"><span>{{ state[1] }}</span></span>
+{%- endmacro %}
+
+{% macro cover(c) -%}
+    <span class="c-cover {{ c.kind }}">
+        {% if c.image %}<img src="{{ url_for('static', filename='uploads/' ~ c.image) }}" alt="صورة {{ c.name }}" loading="lazy">
+        {% else %}<i class="fas {{ KIND_ICONS[c.kind] }}" aria-hidden="true"></i>{% endif %}
+    </span>
+{%- endmacro %}
+
+{% macro center_card(c, cats, favs) -%}
+    <article class="center-card">
+        <a href="{{ url_for('center', center_id=c.id) }}">
+            {{ cover(c) }}
+            <span class="kind-tag {{ c.kind }}"><i class="fas {{ KIND_ICONS[c.kind] }}"></i> {{ KINDS[c.kind] }}</span>
+            {% if c.certified %}<span class="certified"><i class="fas fa-check-circle"></i> معتمد</span>{% endif %}
+            <span class="c-body">
+                <h3>{{ c.name }}</h3>
+                <span class="c-meta">
+                    <span><i class="fas fa-map-marker-alt"></i> {{ c.area }}</span>
+                    <span><i class="fas fa-car"></i> {{ c.brands if c.brands|length < 26 else (c.brands|brand_list)|length ~ ' ماركات' }}</span>
+                    <span><i class="fas fa-tag"></i> {{ PRICE_LEVELS[c.price_level] }}</span>
+                </span>
+                <span class="c-cats">{% for k in cats[:3] %}<span class="chip"><i class="fas {{ k.icon }}"></i> {{ k.name }}</span>{% endfor %}</span>
+                <span class="c-foot">
+                    {{ open_pill(c) }}
+                    <span class="rating">{% if c.rating %}{{ stars(c.rating) }} {{ c.rating }} <small class="text-muted-c">({{ c.reviews_count }})</small>{% else %}<small class="text-muted-c">لسه مفيش تقييمات</small>{% endif %}</span>
+                </span>
+            </span>
+        </a>
+        {% if current_user and current_user.role == 'user' %}
+            <form method="post" action="{{ url_for('favorite_toggle', center_id=c.id) }}" class="c-fav">
+                {{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+                <button class="icon-btn {{ 'on' if c.id in favs }}" type="submit" aria-label="{{ 'شيل من المحفوظات' if c.id in favs else 'احفظ المركز' }}" title="{{ 'محفوظ' if c.id in favs else 'احفظ' }}"><i class="{{ 'fas' if c.id in favs else 'far' }} fa-heart"></i></button>
+            </form>
+        {% endif %}
+    </article>
+{%- endmacro %}
+
+{% macro plate(car) -%}
+    <span class="plate" aria-label="رقم اللوحة"><span class="plate-top"><span>مصر</span><span class="ltr">EGYPT</span></span><b>{{ car.plate or '— — —' }}</b></span>
+{%- endmacro %}
+
+{% macro gauge(value, label='صحة العربية') -%}
+    <div class="gauge {{ 'low' if value < 50 else ('mid' if value < 80) }}" style="--v: {{ value }}" role="img" aria-label="{{ label }} {{ value }} من 100">
+        <span class="gauge-val"><b>{{ value }}٪</b><small>{{ label }}</small></span>
+    </div>
+{%- endmacro %}
+
+{% macro svc_row(item, car=None) -%}
+    <div class="svc-row {{ item.state }}">
+        <span class="svc-ic"><i class="fas {{ item.icon }}"></i></span>
+        <div class="svc-main">
+            <b>{{ item.name }}</b>
+            {% if item.state == 'unknown' %}
+                <small>كل {% if item.km_every %}{{ item.km_every|num }} كم أو {% endif %}{{ item.months }} شهور · سجّل آخر مرة عملتها</small>
+            {% else %}
+                <div class="svc-bar"><i style="width: {{ (item.used * 100)|round|int }}%"></i></div>
+                <small>
+                    {% if item.km_left is not none %}{% if item.km_left > 0 %}فاضل {{ item.km_left|num }} كم{% else %}عدّت {{ (-item.km_left)|num }} كم{% endif %} · {% endif %}
+                    {% if item.days_left > 0 %}قبل {{ item.due_day|full_date }}{% else %}كان المفروض {{ item.due_day|full_date }}{% endif %}
+                </small>
+            {% endif %}
+        </div>
+        <span class="svc-state">{{ item.text }}</span>
+        {% if car %}<a class="btn btn-soft btn-sm" href="{{ url_for('car', car_id=car.id, service=item.key) }}#log" aria-label="سجّل {{ item.name }}"><i class="fas fa-plus"></i></a>{% endif %}
+    </div>
+{%- endmacro %}
+
+{% macro tip_card(t) -%}
+    <a class="tip-card" href="{{ url_for('tip', tip_id=t.id) }}">
+        <span class="ic"><i class="fas {{ t.icon }}"></i></span>
+        <span class="chip chip-pri align-self-start">{{ TIP_TOPICS[t.topic] }}</span>
+        <h3>{{ t.title }}</h3>
+        <p>{{ t.summary }}</p>
+        <span class="foot"><span><i class="far fa-clock"></i> {{ t.minutes }} دقايق قراءة</span><span>اقرا <i class="fas fa-arrow-left"></i></span></span>
+    </a>
+{%- endmacro %}
+
+{% macro light_card(l) -%}
+    {% set name, icon, level, meaning, todo = l %}
+    <div class="light {{ level }}">
+        <span class="lamp">{% if name == 'ABS' %}<span class="ltr" style="font-size: 15px">ABS</span>{% else %}<i class="fas {{ icon }}"></i>{% endif %}</span>
+        <span class="lvl">{{ {'red': 'وقّف فورًا', 'amber': 'افحص قريب', 'green': 'معلومة'}[level] }}</span>
+        <b>{{ name }}</b>
+        <p>{{ meaning }}</p>
+        <span class="todo"><i class="fas fa-hand-point-left"></i> {{ todo }}</span>
+    </div>
+{%- endmacro %}
+
+{% macro request_badge(status) -%}<span class="badge-s s-{{ status }}">{{ REQUEST_STATUSES[status] }}</span>{%- endmacro %}
+
+{% macro empty(icon, title, text, link=None, label=None) -%}
+    <div class="empty">
+        <span class="empty-icon"><i class="fas {{ icon }}"></i></span>
+        <h3>{{ title }}</h3>
+        <p>{{ text }}</p>
+        {% if link %}<a href="{{ link }}" class="btn btn-primary">{{ label }}</a>{% endif %}
+    </div>
+{%- endmacro %}
+
+{% macro page_head(title, text, icon='fa-car') -%}
+    <section class="page-head">
+        <div class="container">
+            <div class="page-head-inner">
+                <span class="page-head-icon"><i class="fas {{ icon }}"></i></span>
+                <div>
+                    <h1>{{ title }}</h1>
+                    {% if text %}<p>{{ text }}</p>{% endif %}
+                </div>
+                {% if caller %}<div class="page-head-actions">{{ caller() }}</div>{% endif %}
+            </div>
+        </div>
+    </section>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}

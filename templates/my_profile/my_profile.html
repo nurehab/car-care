@@ -1,0 +1,63 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, avatar, csrf with context %}
+{% block title %}بياناتي{% endblock %}
+
+{% block content %}
+{{ page_head('بياناتي', 'عدّل اسمك وموبايلك ومنطقتك أو غيّر كلمة المرور.', 'fa-user-cog') }}
+<section class="section-sm">
+    <div class="container profile-layout">
+        <form method="post" class="card-c card-pad d-grid gap-3" data-validate>
+            {{ csrf() }}
+            <div class="row g-3">
+                <div class="col-md-6" data-field>
+                    <label class="form-label" for="pName">الاسم</label>
+                    <input class="form-control" id="pName" name="name" value="{{ current_user.name }}" required minlength="3" maxlength="60">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="pEmail">الإيميل</label>
+                    <input class="form-control ltr text-end" id="pEmail" value="{{ current_user.email }}" disabled>
+                </div>
+                <div class="col-md-6" data-field>
+                    <label class="form-label" for="pPhone">الموبايل</label>
+                    <input class="form-control ltr text-end" id="pPhone" name="phone" value="{{ current_user.phone }}" inputmode="tel" pattern="01[0125][0-9]{8}" data-msg="رقم الموبايل 11 رقم ويبدأ بـ 01.">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="pArea">منطقتك</label>
+                    <select class="form-select" id="pArea" name="area">
+                        <option value="">مش محددة</option>
+                        {% for a in AREAS %}<option {{ 'selected' if current_user.area == a }}>{{ a }}</option>{% endfor %}
+                    </select>
+                    <div class="form-hint">بنستخدمها عشان نوريك المراكز اللي جنبك الأول.</div>
+                </div>
+            </div>
+            <hr class="my-1">
+            <h2 class="h6 mb-0">تغيير كلمة المرور <small class="text-muted-c">(سيبها فاضية لو مش عايز تغيّر)</small></h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="cur">كلمة المرور الحالية</label>
+                    <input class="form-control" id="cur" type="password" name="current_password" autocomplete="current-password">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="new">كلمة المرور الجديدة</label>
+                    <input class="form-control" id="new" type="password" name="new_password" minlength="6" autocomplete="new-password">
+                </div>
+            </div>
+            <button class="btn btn-primary justify-self-start" type="submit"><i class="fas fa-save"></i> حفظ</button>
+        </form>
+
+        <aside class="card-c card-pad text-center">
+            {{ avatar(current_user.name, 'lg') }}
+            <h2 class="h5 mt-2 mb-0">{{ current_user.name }}</h2>
+            <small class="text-muted-c">عضو من {{ current_user.created_at|full_date }}</small>
+            {% if stats %}
+                <div class="grid-2 mt-3 text-start">
+                    <a class="stat" href="{{ url_for('garage') }}"><span class="stat-icon dark"><i class="fas fa-car"></i></span><div><strong>{{ stats.cars }}</strong><span>عربية</span></div></a>
+                    <a class="stat" href="{{ url_for('favorites') }}"><span class="stat-icon red"><i class="fas fa-heart"></i></span><div><strong>{{ stats.favorites }}</strong><span>محفوظ</span></div></a>
+                    <div class="stat"><span class="stat-icon amber"><i class="fas fa-star"></i></span><div><strong>{{ stats.reviews }}</strong><span>تقييم</span></div></div>
+                    <a class="stat" href="{{ url_for('my_requests') }}"><span class="stat-icon"><i class="fas fa-inbox"></i></span><div><strong>{{ stats.requests }}</strong><span>طلب</span></div></a>
+                </div>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, plate, gauge, svc_row, empty, csrf with context %}
+{% block title %}جراجي{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='garage/garage.css') }}">{% endblock %}
+
+{% macro car_fields(f) %}
+    <div class="row g-3">
+        <div class="col-sm-6" data-field>
+            <label class="form-label" for="brand">الماركة</label>
+            <select class="form-select" id="brand" name="brand" required>
+                <option value="">اختار</option>
+                {% for b in BRANDS %}<option {{ 'selected' if f.brand == b }}>{{ b }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6" data-field>
+            <label class="form-label" for="model">الموديل</label>
+            <input class="form-control" id="model" name="model" value="{{ f.model }}" required maxlength="40" placeholder="مثلًا: إلنترا">
+        </div>
+        <div class="col-sm-4" data-field>
+            <label class="form-label" for="year">سنة الصنع</label>
+            <input class="form-control" id="year" name="year" type="number" min="1980" max="{{ year_now + 1 }}" value="{{ f.year }}" required>
+        </div>
+        <div class="col-sm-4" data-field>
+            <label class="form-label" for="km">العدّاد (كم)</label>
+            <input class="form-control" id="km" name="km" type="number" min="0" max="2000000" value="{{ f.km }}" required>
+        </div>
+        <div class="col-sm-4" data-field>
+            <label class="form-label" for="plate">رقم اللوحة <small class="text-muted-c">(اختياري)</small></label>
+            <input class="form-control" id="plate" name="plate" value="{{ f.plate }}" maxlength="20" placeholder="س ط ر 1234">
+        </div>
+    </div>
+{% endmacro %}
+
+{% block content %}
+{% call page_head('جراجي', 'عربياتك وجدول صيانتها: هنقولك إيه اللي قرّب ميعاده وإيه اللي فات.', 'fa-warehouse') %}
+    <a class="btn btn-acc" href="#addCar"><i class="fas fa-plus"></i> أضف عربية</a>
+{% endcall %}
+
+<section class="section-sm">
+    <div class="container">
+        {% for entry in cars %}
+            {% set car = entry.car %}
+            <article class="car-card card-c reveal">
+                <div class="car-top">
+                    <div class="car-id">
+                        <span class="car-ic"><i class="fas fa-car-side"></i></span>
+                        <div>
+                            <h2>{{ car.brand }} {{ car.model }} <small>{{ car.year }}</small></h2>
+                            <span class="odo"><i class="fas fa-tachometer-alt"></i> <span class="num">{{ car.km|num }}</span> كم</span>
+                        </div>
+                    </div>
+                    {{ plate(car) }}
+                    {{ gauge(entry.health) }}
+                </div>
+                {% if entry.due %}
+                    <div class="notice {{ 'notice-red' if entry.due[0].state == 'overdue' }} mb-3">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>عربيتك محتاجة <b>{{ entry.due|map(attribute='name')|join('، ') }}</b>. <a href="{{ url_for('centers', kind='service', area=current_user.area or '') }}">دوّر على مركز قريب</a></span>
+                    </div>
+                {% endif %}
+                <div class="svc-cols">{% for item in entry.schedule[:4] %}{{ svc_row(item) }}{% endfor %}</div>
+                <a class="btn btn-primary mt-3" href="{{ url_for('car', car_id=car.id) }}">الجدول الكامل وسجل الصيانة <i class="fas fa-arrow-left"></i></a>
+            </article>
+        {% else %}
+            {{ empty('fa-car-side', 'جراجك لسه فاضي', 'أضف عربيتك وسجّل آخر صيانة عملتها، وإحنا نحسبلك كل صيانة جاية إمتى.') }}
+        {% endfor %}
+
+        <div class="card-c card-pad mt-4" id="addCar">
+            <h2 class="h4 mb-3"><i class="fas fa-plus-circle text-muted-c"></i> أضف عربية</h2>
+            <form method="post" data-validate>
+                {{ csrf() }}
+                {{ car_fields(form) }}
+                <button class="btn btn-primary mt-3" type="submit"><i class="fas fa-save"></i> أضف للجراج</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

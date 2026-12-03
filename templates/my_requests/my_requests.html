@@ -1,0 +1,68 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, request_badge, empty, csrf with context %}
+{% block title %}اقترح مركز{% endblock %}
+
+{% block content %}
+{{ page_head('اقترح مركز', 'تعرف مركز صيانة أو محل قطع غيار كويس؟ ابعتلنا بياناته، ولما الأدمن يراجعه هيتضاف ويوصلك إشعار.', 'fa-map-marked-alt') }}
+
+<section class="section-sm">
+    <div class="container profile-layout">
+        <div>
+            <h2 class="h4 mb-3">طلباتي</h2>
+            {% for r in requests %}
+                <div class="card-c row-item mb-2">
+                    <span class="row-ic {{ r.kind }}"><i class="fas {{ KIND_ICONS[r.kind] }}"></i></span>
+                    <div class="row-body">
+                        <h3>{{ r.name }}</h3>
+                        <p>{{ KINDS[r.kind] }} · {{ r.area }} · {{ r.created_at|time_ago }}</p>
+                        {% if r.admin_note %}<p><i class="fas fa-reply"></i> رد الإدارة: {{ r.admin_note }}</p>{% endif %}
+                    </div>
+                    {{ request_badge(r.status) }}
+                    {% if r.status == 'added' and r.center_id %}<a class="btn btn-soft btn-sm" href="{{ url_for('center', center_id=r.center_id) }}">شوفه</a>{% endif %}
+                </div>
+            {% else %}
+                {{ empty('fa-inbox', 'مفيش طلبات لسه', 'استخدم الفورم عشان تقترح أول مركز.') }}
+            {% endfor %}
+        </div>
+
+        <aside class="card-c card-pad">
+            <h2 class="h5 mb-3"><i class="fas fa-plus-circle text-muted-c"></i> طلب إضافة جديد</h2>
+            <form method="post" class="d-grid gap-3" data-validate>
+                {{ csrf() }}
+                <div>
+                    <span class="form-label d-block">النوع</span>
+                    <div class="choice-row">
+                        {% for key, label in KINDS.items() %}
+                            <label><input type="radio" name="kind" value="{{ key }}" {{ 'checked' if form.kind == key }} required><span><i class="fas {{ KIND_ICONS[key] }}"></i> {{ label }}</span></label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div data-field>
+                    <label class="form-label" for="rName">اسم المركز</label>
+                    <input class="form-control" id="rName" name="name" value="{{ form.name }}" required minlength="3" maxlength="80">
+                </div>
+                <div data-field>
+                    <label class="form-label" for="rArea">المنطقة</label>
+                    <select class="form-select" id="rArea" name="area" required>
+                        <option value="">اختار</option>
+                        {% for a in AREAS %}<option {{ 'selected' if form.area == a }}>{{ a }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="rAddress">العنوان <small class="text-muted-c">(اختياري)</small></label>
+                    <input class="form-control" id="rAddress" name="address" value="{{ form.address }}" maxlength="200">
+                </div>
+                <div data-field>
+                    <label class="form-label" for="rPhone">تليفون المركز <small class="text-muted-c">(اختياري)</small></label>
+                    <input class="form-control ltr text-end" id="rPhone" name="phone" value="{{ form.phone }}" inputmode="tel" pattern="01[0125][0-9]{8}" data-msg="رقم الموبايل 11 رقم ويبدأ بـ 01." placeholder="01xxxxxxxxx">
+                </div>
+                <div>
+                    <label class="form-label" for="rNote">ليه بترشّحه؟ <small class="text-muted-c">(اختياري)</small></label>
+                    <textarea class="form-control" id="rNote" name="note" rows="3" maxlength="500">{{ form.note }}</textarea>
+                </div>
+                <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i> ابعت الطلب</button>
+            </form>
+        </aside>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, cover, stars, open_pill, empty, csrf with context %}
+{% block title %}المراكز{% endblock %}
+
+{% block content %}
+{% call page_head('المراكز', 'أضف وعدّل مراكز الصيانة ومحلات قطع الغيار، أو اخفي مركز مؤقتًا.', 'fa-tools') %}
+    <a class="btn btn-acc" href="{{ url_for('center_form') }}"><i class="fas fa-plus"></i> إضافة مركز</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        <form class="filter-bar" method="get">
+            <div class="search"><i class="fas fa-search"></i><label class="visually-hidden" for="q">بحث</label>
+                <input class="form-control" type="search" id="q" name="q" value="{{ q }}" placeholder="الاسم أو المنطقة أو التليفون"></div>
+            <label class="visually-hidden" for="kind">النوع</label>
+            <select class="form-select" id="kind" name="kind"><option value="">كل الأنواع</option>{% for k, v in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ v }}</option>{% endfor %}</select>
+            <button class="btn btn-primary" type="submit">بحث</button>
+        </form>
+        {% if centers %}
+        <div class="table-wrap">
+            <table class="table-c">
+                <thead><tr><th>المركز</th><th>المنطقة</th><th>التقييم</th><th>الحالة</th><th></th></tr></thead>
+                <tbody>
+                {% for c in centers %}
+                    <tr class="{{ 'off' if not c.is_active }}">
+                        <td><div class="d-flex align-items-center gap-2"><span class="mini-cover">{{ cover(c) }}</span>
+                            <span><a class="cell-title" href="{{ url_for('center', center_id=c.id) }}">{{ c.name }}</a>{% if c.certified %} <i class="fas fa-check-circle text-success" title="معتمد"></i>{% endif %}
+                            <span class="cell-sub d-block">{{ KINDS[c.kind] }} · <span class="ltr">{{ c.phone }}</span></span></span></div></td>
+                        <td>{{ c.area }}</td>
+                        <td>{% if c.rating %}{{ stars(c.rating) }} <small>({{ c.reviews_count }})</small>{% else %}<span class="cell-sub">—</span>{% endif %}</td>
+                        <td>{% if c.is_active %}{{ open_pill(c) }}{% else %}<span class="badge-s s-hidden">مخفي</span>{% endif %}</td>
+                        <td><div class="row-actions">
+                            <a class="btn btn-soft btn-sm" href="{{ url_for('center_form', center_id=c.id) }}"><i class="fas fa-pen"></i> تعديل</a>
+                            <form method="post" action="{{ url_for('center_toggle', center_id=c.id) }}">{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+                                <button class="btn btn-ghost btn-sm" type="submit"><i class="fas {{ 'fa-eye-slash' if c.is_active else 'fa-eye' }}"></i> {{ 'إخفاء' if c.is_active else 'إظهار' }}</button></form>
+                            <form method="post" action="{{ url_for('center_delete', center_id=c.id) }}" data-confirm="هتحذف «{{ c.name }}» وكل تقييماته نهائيًا. متأكد؟" data-confirm-label="احذف">{{ csrf() }}
+                                <button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                        </div></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            {{ empty('fa-tools', 'مفيش مراكز', 'جرّب بحث تاني أو أضف مركز جديد.', url_for('center_form'), 'إضافة مركز') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

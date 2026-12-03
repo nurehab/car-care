@@ -1,0 +1,35 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, avatar, stars, empty, csrf with context %}
+{% block title %}التقييمات والآراء{% endblock %}
+
+{% block content %}
+{{ page_head('التقييمات والآراء', 'تقييمات المراكز وآراء المستخدمين في النظام. احذف أي تقييم مسيء أو مش حقيقي.', 'fa-star-half-alt') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            <a href="{{ url_for('admin_reviews') }}" class="{{ 'active' if tab != 'feedback' }}"><i class="fas fa-star"></i> تقييمات المراكز <small>({{ reviews|length }})</small></a>
+            <a href="{{ url_for('admin_reviews', tab='feedback') }}" class="{{ 'active' if tab == 'feedback' }}"><i class="far fa-comment-dots"></i> آراء في النظام <small>({{ feedback|length }})</small></a>
+            {% if tab != 'feedback' %}{% for n in range(5, 0, -1) %}<a href="{{ url_for('admin_reviews', stars=n) }}" class="{{ 'active' if stars == n }}">{{ n }} <i class="fas fa-star"></i></a>{% endfor %}{% endif %}
+        </div>
+        <div class="row-list">
+        {% if tab == 'feedback' %}
+            {% for f in feedback %}
+                <div class="card-c row-item">
+                    {{ avatar(f.name, 'md') }}
+                    <div class="row-body"><h3>{{ f.name }} {{ stars(f.rating) }}</h3><p>{{ f.text }}</p><p>{{ f.created_at|time_ago }}{% if not f.user_id %} · زائر{% endif %}</p></div>
+                    <form method="post" action="{{ url_for('feedback_delete', feedback_id=f.id) }}" data-confirm="تحذف الرأي ده؟">{{ csrf() }}<button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                </div>
+            {% else %}{{ empty('fa-comment-dots', 'مفيش آراء لسه', 'الآراء بتيجي من فورم «قيّم النظام» في صفحة من نحن.') }}{% endfor %}
+        {% else %}
+            {% for r in reviews %}
+                <div class="card-c row-item">
+                    {{ avatar(r.user_name, 'md') }}
+                    <div class="row-body"><h3>{{ r.user_name }} {{ stars(r.rating) }}</h3><p>على <a href="{{ url_for('center', center_id=r.center_id) }}#reviews">{{ r.center_name }}</a> · {{ r.created_at|time_ago }}</p>{% if r.comment %}<p>{{ r.comment }}</p>{% endif %}</div>
+                    <form method="post" action="{{ url_for('review_delete', review_id=r.id) }}" data-confirm="تحذف التقييم ده؟">{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                </div>
+            {% else %}{{ empty('fa-star', 'مفيش تقييمات', 'جرّب فلتر تاني.') }}{% endfor %}
+        {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

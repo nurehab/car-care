@@ -1,0 +1,40 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, request_badge, empty, csrf with context %}
+{% block title %}طلبات الإضافة{% endblock %}
+
+{% block content %}
+{{ page_head('طلبات الإضافة', 'مراكز اقترحها المستخدمين. راجع البيانات وأضف المركز أو ارفض الطلب.', 'fa-inbox') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            {% for key, label in REQUEST_STATUSES.items() %}<a href="{{ url_for('admin_requests', status=key) }}" class="{{ 'active' if status == key }}">{{ label }} <small>({{ counts.get(key, 0) }})</small></a>{% endfor %}
+            <a href="{{ url_for('admin_requests', status='all') }}" class="{{ 'active' if status not in REQUEST_STATUSES }}">الكل</a>
+        </div>
+        <div class="row-list">
+            {% for r in requests %}
+                <div class="card-c row-item">
+                    <span class="row-ic {{ r.kind }}"><i class="fas {{ KIND_ICONS[r.kind] }}"></i></span>
+                    <div class="row-body">
+                        <h3>{{ r.name }} {{ request_badge(r.status) }}</h3>
+                        <p>{{ KINDS[r.kind] }} · {{ r.area }}{% if r.address %} · {{ r.address }}{% endif %}{% if r.phone %} · <span class="ltr">{{ r.phone }}</span>{% endif %}</p>
+                        {% if r.note %}<p><i class="fas fa-quote-right"></i> {{ r.note }}</p>{% endif %}
+                        <p>من {{ r.user_name }} · {{ r.created_at|time_ago }}{% if r.admin_note %} · رد: {{ r.admin_note }}{% endif %}</p>
+                    </div>
+                    <div class="row-actions">
+                        {% if r.status == 'pending' %}
+                            <a class="btn btn-primary btn-sm" href="{{ url_for('center_form', request=r.id) }}"><i class="fas fa-plus"></i> أضف المركز</a>
+                            <form method="post" action="{{ url_for('request_reject', request_id=r.id) }}" data-confirm="هترفض طلب «{{ r.name }}»؟" data-confirm-notes="السبب (هيوصل للمستخدم، اختياري)" data-confirm-label="ارفض">
+                                {{ csrf() }}<input type="hidden" name="notes"><button class="btn btn-ghost btn-sm text-danger" type="submit"><i class="fas fa-times"></i> رفض</button>
+                            </form>
+                        {% elif r.center_id %}
+                            <a class="btn btn-soft btn-sm" href="{{ url_for('center', center_id=r.center_id) }}">{{ r.center_name }}</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                {{ empty('fa-inbox', 'مفيش طلبات هنا', 'أول ما مستخدم يقترح مركز هيظهر هنا.') }}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

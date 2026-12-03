@@ -1,0 +1,82 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, csrf with context %}
+{% block title %}من نحن{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='awareness/awareness.css') }}">{% endblock %}
+
+{% block content %}
+{{ page_head('من نحن', 'جسر ثقة بين أصحاب العربيات ومراكز الصيانة.', 'fa-info') }}
+
+<section class="section">
+    <div class="container">
+        <div class="about-hero">
+            <div>
+                <span class="kicker">الفكرة</span>
+                <h2>ليه «{{ SITE.short_name }}»؟</h2>
+                <p>الاهتمام بالعربية مش رفاهية: هو أساس السلامة على الطريق وبيطوّل عمر العربية. بس سواقين كتير بيلاقوا صعوبة في معرفة أحسن مراكز الصيانة، أو بينسوا مواعيد الصيانة الدورية لأن المعلومة مش موجودة في مكان واحد.</p>
+                <p>عشان كده عملنا منصة بتعرّفك أماكن مراكز الصيانة ومحلات قطع الغيار المعتمدة في منطقتك، بخدماتها ومواعيدها وتقييمات الناس، وبتنشر الوعي بالصيانة الوقائية بدل التصليح بعد العطل.</p>
+            </div>
+            <div class="about-stats">
+                <div class="stat"><span class="stat-icon dark"><i class="fas fa-tools"></i></span><div><strong>{{ stats.centers }}</strong><span>مركز ومحل</span></div></div>
+                <div class="stat"><span class="stat-icon"><i class="fas fa-users"></i></span><div><strong>{{ stats.users }}</strong><span>سواق مسجّل</span></div></div>
+                <div class="stat"><span class="stat-icon acc"><i class="fas fa-lightbulb"></i></span><div><strong>{{ stats.tips }}</strong><span>نصيحة</span></div></div>
+                <div class="stat"><span class="stat-icon amber"><i class="fas fa-star"></i></span><div><strong>{{ stats.reviews }}</strong><span>تقييم</span></div></div>
+            </div>
+        </div>
+
+        <div class="section-head mt-5"><div><span class="kicker">أهدافنا</span><h2>بنعمل إيه بالظبط؟</h2></div></div>
+        <ul class="goal-list">
+            <li><i class="fas fa-bullhorn"></i><span>نشر الوعي بين أصحاب العربيات بأهمية العناية المنتظمة والفحص الدوري.</span></li>
+            <li><i class="fas fa-map-marked-alt"></i><span>عرض أماكن مراكز الخدمة والصيانة ومحلات قطع الغيار في كل منطقة.</span></li>
+            <li><i class="fas fa-search-location"></i><span>بحث سهل يساعدك تلاقي أقرب مركز موثوق ومفتوح دلوقتي.</span></li>
+            <li><i class="fas fa-address-card"></i><span>بيانات كل مركز: العنوان، الخدمات والأسعار، مواعيد الشغل، والتواصل.</span></li>
+            <li><i class="fas fa-phone-alt"></i><span>تواصل مباشر مع المركز المناسب لعربيتك بالتليفون أو الواتساب.</span></li>
+            <li><i class="fas fa-calendar-check"></i><span>«جراجي»: جدول صيانة لكل عربية يفكّرك بالجاي قبل ما يبقى عطل.</span></li>
+        </ul>
+
+        <div class="section-head mt-5"><div><span class="kicker">إزاي تستخدم الموقع</span><h2>4 خطوات بس</h2></div></div>
+        <div class="flow">
+            <div><i class="fas fa-user-plus"></i><b>اعمل حساب</b><span>بالاسم والموبايل والإيميل، واختار منطقتك.</span></div>
+            <div><i class="fas fa-search"></i><b>دوّر على مركز</b><span>بالقسم أو المنطقة أو الماركة، وشوف التقييمات.</span></div>
+            <div><i class="fas fa-phone-alt"></i><b>كلّم المركز</b><span>اتصل أو ابعت واتساب، وروح في ميعاده.</span></div>
+            <div><i class="fas fa-star"></i><b>قيّم وسجّل</b><span>قيّم الخدمة، وسجّل الصيانة في جراجي.</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0" id="feedback">
+    <div class="container">
+        <div class="card-c card-pad feedback-box">
+            <div>
+                <span class="kicker">رأيك يهمنا</span>
+                <h2>قيّم النظام</h2>
+                <p class="text-muted-c">قولنا إيه عجبك وإيه محتاج يتحسن. كل رأي بيوصل للإدارة وبنستخدمه عشان نطوّر الموقع.</p>
+                <a class="btn btn-soft" href="{{ url_for('my_requests') }}"><i class="fas fa-map-marked-alt"></i> أو اقترح مركز نضيفه</a>
+            </div>
+            <form method="post" class="d-grid gap-3" data-validate>
+                {{ csrf() }}
+                {% if not current_user %}
+                    <div data-field>
+                        <label class="form-label" for="fbName">اسمك</label>
+                        <input class="form-control" id="fbName" name="name" required minlength="2" maxlength="60">
+                    </div>
+                {% endif %}
+                <div>
+                    <span class="form-label d-block">تقييمك للموقع</span>
+                    <div class="star-input" role="radiogroup" aria-label="التقييم">
+                        {% for n in range(5, 0, -1) %}
+                            <input type="radio" name="rating" id="fb{{ n }}" value="{{ n }}" required>
+                            <label for="fb{{ n }}" title="{{ n }} من 5"><i class="fas fa-star"></i></label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div data-field>
+                    <label class="form-label" for="fbText">رأيك</label>
+                    <textarea class="form-control" id="fbText" name="text" rows="4" required minlength="5" maxlength="800" data-counter="fbCount" placeholder="اكتب رأيك أو اقتراحك…"></textarea>
+                    <div class="form-hint text-start" id="fbCount"></div>
+                </div>
+                <button class="btn btn-primary justify-self-start" type="submit"><i class="fas fa-paper-plane"></i> ابعت رأيك</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

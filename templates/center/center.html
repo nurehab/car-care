@@ -1,0 +1,145 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import cover, stars, open_pill, center_card, avatar, csrf with context %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='center/center.css') }}">{% endblock %}
+
+{% block content %}
+<section class="c-hero">
+    <div class="container">
+        <nav class="crumbs" aria-label="مسار الصفحة">
+            <a href="{{ url_for('index') }}">الرئيسية</a> <i class="fas fa-chevron-left"></i>
+            <a href="{{ url_for('centers', kind=c.kind) }}">{{ 'مراكز الصيانة' if c.kind == 'service' else 'قطع الغيار' }}</a> <i class="fas fa-chevron-left"></i>
+            <span>{{ c.name }}</span>
+        </nav>
+        <div class="c-hero-grid">
+            <div class="c-photo">{{ cover(c) }}</div>
+            <div class="c-head">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="chip chip-acc"><i class="fas {{ KIND_ICONS[c.kind] }}"></i> {{ KINDS[c.kind] }}</span>
+                    {% if c.certified %}<span class="chip chip-green"><i class="fas fa-check-circle"></i> مركز معتمد</span>{% endif %}
+                    {% if not c.is_active %}<span class="chip chip-red"><i class="fas fa-eye-slash"></i> مخفي عن الزوار</span>{% endif %}
+                    {{ open_pill(c) }}
+                </div>
+                <h1>{{ c.name }}</h1>
+                <p class="c-desc">{{ c.description }}</p>
+                <div class="c-score">
+                    {% if c.rating %}<b>{{ c.rating }}</b> {{ stars(c.rating) }} <span>{{ c.reviews_count }} تقييم</span>{% else %}<span>لسه مفيش تقييمات، كن أول واحد يقيّم.</span>{% endif %}
+                </div>
+                <div class="c-actions">
+                    <a class="btn btn-primary" href="tel:{{ c.phone }}"><i class="fas fa-phone-alt"></i> <span class="ltr">{{ c.phone }}</span></a>
+                    {% if c.whatsapp %}<a class="btn btn-wa" href="{{ c.whatsapp|whatsapp }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> واتساب</a>{% endif %}
+                    <a class="btn btn-ghost" href="{{ c|maps }}" target="_blank" rel="noopener"><i class="fas fa-map-marked-alt"></i> افتح على الخريطة</a>
+                    {% if current_user and current_user.role == 'user' %}
+                        <form method="post" action="{{ url_for('favorite_toggle', center_id=c.id) }}" class="d-inline">
+                            {{ csrf() }}
+                            <button class="icon-btn fav-btn {{ 'on' if c.id in favs }}" type="submit" aria-label="{{ 'شيل من المحفوظات' if c.id in favs else 'احفظ المركز' }}" title="{{ 'محفوظ' if c.id in favs else 'احفظ' }}"><i class="{{ 'fas' if c.id in favs else 'far' }} fa-heart"></i></button>
+                        </form>
+                    {% elif current_user and current_user.role == 'admin' %}
+                        <a class="btn btn-soft" href="{{ url_for('center_form', center_id=c.id) }}"><i class="fas fa-pen"></i> تعديل</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-sm">
+    <div class="container c-layout">
+        <div class="c-main">
+            <div class="card-c card-pad">
+                <h2><i class="fas fa-clipboard-list"></i> الخدمات والأسعار</h2>
+                {% set svcs = c.services|services %}
+                {% if svcs %}
+                    <ul class="svc-list">
+                        {% for name, price in svcs %}
+                            <li><span>{{ name }}</span><i class="dots" aria-hidden="true"></i><b>{% if price is none %}—{% elif price == 0 %}ببلاش{% else %}من {{ price|money }}{% endif %}</b></li>
+                        {% endfor %}
+                    </ul>
+                    <p class="form-hint mb-0"><i class="fas fa-info-circle"></i> الأسعار تقريبية وممكن تختلف حسب العربية. اسأل المركز قبل ما تروح.</p>
+                {% else %}
+                    <p class="text-muted-c mb-0">المركز لسه ما نزّلش قايمة أسعار. كلّمهم واسأل.</p>
+                {% endif %}
+            </div>
+
+            <div class="card-c card-pad mt-4" id="reviews">
+                <h2><i class="fas fa-star-half-alt"></i> تقييمات السواقين</h2>
+                {% if reviews %}
+                    <div class="spread">
+                        <div class="spread-big"><b>{{ c.rating }}</b>{{ stars(c.rating) }}<small>{{ reviews|length }} تقييم</small></div>
+                        <div class="spread-bars">
+                            {% for n, k in spread.items() %}
+                                <div class="sb-row"><span>{{ n }} <i class="fas fa-star"></i></span><span class="bar"><i style="width: {{ (k / reviews|length * 100)|round|int }}%"></i></span><small>{{ k }}</small></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if current_user and current_user.role == 'user' %}
+                    <form method="post" class="review-form" data-validate>
+                        {{ csrf() }}
+                        <b>{{ 'عدّل تقييمك' if mine else 'جرّبت المركز ده؟ قيّمه' }}</b>
+                        <div class="star-input" role="radiogroup" aria-label="التقييم">
+                            {% for n in range(5, 0, -1) %}
+                                <input type="radio" name="rating" id="r{{ n }}" value="{{ n }}" {{ 'checked' if mine and mine.rating == n }} required>
+                                <label for="r{{ n }}" title="{{ n }} من 5"><i class="fas fa-star"></i></label>
+                            {% endfor %}
+                        </div>
+                        <label class="visually-hidden" for="comment">تعليقك</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="3" maxlength="600" placeholder="احكي تجربتك: الشغل، السعر، المعاملة، الميعاد…">{{ mine.comment if mine and mine.comment }}</textarea>
+                        <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i> {{ 'حفظ التعديل' if mine else 'انشر التقييم' }}</button>
+                    </form>
+                {% elif not current_user %}
+                    <p class="notice notice-green"><i class="fas fa-info-circle"></i><span><a href="{{ url_for('login', next=request.path) }}">سجّل دخولك</a> عشان تقيّم المركز وتساعد غيرك.</span></p>
+                {% endif %}
+
+                {% for r in reviews %}
+                    <div class="review">
+                        {{ avatar(r.name, 'md') }}
+                        <div>
+                            <b>{{ r.name }}</b> {{ stars(r.rating) }}
+                            {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+                            <small>{{ r.created_at|time_ago }}</small>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted-c mb-0">لسه مفيش تقييمات.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside class="c-side">
+            <div class="card-c card-pad">
+                <h2><i class="far fa-clock"></i> المواعيد</h2>
+                <div class="hours">
+                    {% for d in [5, 6, 0, 1, 2, 3, 4] %}
+                        <div class="{{ 'off' if d == c.closed_day }}"><span>{{ WEEKDAYS[d] }}</span><b>{% if d == c.closed_day %}أجازة{% else %}{{ c.open_time|nice_clock }} – {{ c.close_time|nice_clock }}{% endif %}</b></div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-c card-pad mt-3">
+                <h2><i class="fas fa-map-marker-alt"></i> العنوان</h2>
+                <p class="mb-2"><b>{{ c.area }}</b> — {{ c.address }}</p>
+                <a href="{{ c|maps }}" target="_blank" rel="noopener" class="map-card" aria-label="افتح العنوان على خرائط جوجل">
+                    <span class="pin"><i class="fas fa-map-pin"></i></span><span>افتح على خرائط جوجل</span>
+                </a>
+            </div>
+            <div class="card-c card-pad mt-3">
+                <h2><i class="fas fa-layer-group"></i> الأقسام</h2>
+                <div class="d-flex flex-wrap gap-2 mb-3">{% for k in categories %}<a class="chip chip-pri" href="{{ url_for('centers', kind=c.kind, cat=k.id) }}"><i class="fas {{ k.icon }}"></i> {{ k.name }}</a>{% endfor %}</div>
+                <h2 class="mt-3"><i class="fas fa-car"></i> الماركات</h2>
+                <div class="d-flex flex-wrap gap-2">{% for b in c.brands|brand_list %}<span class="chip">{{ b }}</span>{% endfor %}</div>
+                <p class="form-hint mb-0 mt-3"><i class="fas fa-tag"></i> مستوى الأسعار: <b>{{ PRICE_LEVELS[c.price_level] }}</b></p>
+            </div>
+        </aside>
+    </div>
+</section>
+
+{% if similar %}
+<section class="section-sm pb-5">
+    <div class="container">
+        <div class="section-head"><div><span class="kicker">ممكن يعجبك كمان</span><h2>أماكن شبهه</h2></div></div>
+        <div class="center-grid">{% for s in similar %}{{ center_card(s, similar_cats[s.id], favs) }}{% endfor %}</div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import tip_card with context %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='awareness/awareness.css') }}">{% endblock %}
+
+{% block content %}
+<section class="section-sm">
+    <div class="container">
+        <article class="article">
+            <a href="{{ url_for('awareness', topic=t.topic) }}" class="btn btn-link-c mb-3"><i class="fas fa-arrow-right"></i> {{ TIP_TOPICS[t.topic] }}</a>
+            <div class="article-head">
+                <span class="ic"><i class="fas {{ t.icon }}"></i></span>
+                <div>
+                    <h1 class="mb-1" style="font-size: clamp(1.6rem, 3.6vw, 2.2rem)">{{ t.title }}</h1>
+                    <small class="text-muted-c"><i class="far fa-clock"></i> {{ t.minutes }} دقايق قراءة · {{ t.created_at|full_date }}</small>
+                </div>
+            </div>
+            <p class="article-lead">{{ t.summary }}</p>
+            <ol class="steps">{% for line in t.body|lines %}<li>{{ line }}</li>{% endfor %}</ol>
+            <div class="notice notice-green mt-4">
+                <i class="fas fa-tools"></i>
+                <span>محتاج حد يعملك ده؟ <a href="{{ url_for('centers', kind='service') }}">دوّر على مركز صيانة قريب منك</a>
+                {% if current_user and current_user.role == 'user' %} أو <a href="{{ url_for('garage') }}">سجّلها في جراجي</a>{% endif %}.</span>
+            </div>
+        </article>
+
+        {% if more %}
+            <div class="section-head mt-5"><div><span class="kicker">كمان</span><h2>نصايح تانية</h2></div></div>
+            <div class="grid-3">{% for m in more %}{{ tip_card(m) }}{% endfor %}</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

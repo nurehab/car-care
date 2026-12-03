@@ -1,0 +1,63 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import csrf with context %}
+{% block title %}حساب جديد{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-side">
+                <h2>ابدأ رعاية عربيتك</h2>
+                <p>حساب مجاني بيفتحلك كل مميزات الموقع.</p>
+                <ul>
+                    <li><i class="fas fa-calendar-check"></i> نفكّرك بكل صيانة قبل ميعادها</li>
+                    <li><i class="fas fa-map-marker-alt"></i> مراكز موثوقة في منطقتك</li>
+                    <li><i class="fas fa-map-marked-alt"></i> اقترح مراكز نضيفها</li>
+                    <li><i class="fas fa-lock"></i> بياناتك محمية وكلمة المرور متشفرة</li>
+                </ul>
+            </div>
+            <form method="post" class="auth-form d-grid gap-3" data-validate>
+                {{ csrf() }}
+                <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+                <div><h1>حساب جديد</h1><p class="mb-0">عندك حساب؟ <a href="{{ url_for('login') }}">سجّل دخولك</a></p></div>
+                <div data-field>
+                    <label class="form-label" for="name">الاسم</label>
+                    <input class="form-control" id="name" name="name" value="{{ form.name }}" required minlength="3" maxlength="60" autocomplete="name">
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6" data-field>
+                        <label class="form-label" for="phone">رقم الموبايل</label>
+                        <input class="form-control ltr text-end" id="phone" name="phone" value="{{ form.phone }}" required inputmode="tel" pattern="01[0125][0-9]{8}" data-msg="رقم الموبايل 11 رقم ويبدأ بـ 01." placeholder="01xxxxxxxxx">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="area">منطقتك</label>
+                        <select class="form-select" id="area" name="area">
+                            <option value="">اختار (اختياري)</option>
+                            {% for a in AREAS %}<option {{ 'selected' if form.area == a }}>{{ a }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div data-field>
+                    <label class="form-label" for="email">الإيميل</label>
+                    <input class="form-control ltr text-end" id="email" type="email" name="email" value="{{ form.email }}" required autocomplete="email">
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6" data-field>
+                        <label class="form-label" for="password">كلمة المرور</label>
+                        <div class="password-wrap">
+                            <input class="form-control" id="password" type="password" name="password" required minlength="6" autocomplete="new-password">
+                            <button type="button" class="icon-btn" data-toggle-password="password" aria-label="إظهار كلمة المرور"><i class="far fa-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-field>
+                        <label class="form-label" for="confirm">تأكيد كلمة المرور</label>
+                        <input class="form-control" id="confirm" type="password" name="confirm" required minlength="6" autocomplete="new-password">
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-user-plus"></i> اعمل الحساب</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

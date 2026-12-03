@@ -1,0 +1,121 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import plate, gauge, svc_row, csrf with context %}
+{% block title %}{{ car.brand }} {{ car.model }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='garage/garage.css') }}">{% endblock %}
+
+{% block content %}
+<section class="car-hero">
+    <div class="container">
+        <a href="{{ url_for('garage') }}" class="back-link"><i class="fas fa-arrow-right"></i> جراجي</a>
+        <div class="car-hero-grid">
+            <div>
+                <h1>{{ car.brand }} {{ car.model }} <small>{{ car.year }}</small></h1>
+                <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+                    {{ plate(car) }}
+                    <span class="odo-lcd"><i class="fas fa-tachometer-alt"></i> <span class="num">{{ '%06d'|format(car.km) }}</span> <small>KM</small></span>
+                </div>
+            </div>
+            {{ gauge(health) }}
+            <form method="post" action="{{ url_for('car_km', car_id=car.id) }}" class="km-form">
+                {{ csrf() }}
+                <label class="form-label" for="newKm">حدّث العدّاد</label>
+                <div class="d-flex gap-2">
+                    <input class="form-control" id="newKm" name="km" type="number" min="{{ car.km }}" value="{{ car.km }}" required>
+                    <button class="btn btn-acc" type="submit"><i class="fas fa-sync-alt"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="section-sm">
+    <div class="container car-layout">
+        <div>
+            <div class="card-c card-pad">
+                <h2 class="h4 mb-2"><i class="fas fa-calendar-check text-muted-c"></i> جدول الصيانة</h2>
+                <p class="form-hint mt-0">بنحسب الميعاد الجاي من آخر مرة سجّلتها: بالكيلومترات أو بالشهور، أيهما أقرب.</p>
+                {% for item in schedule %}{{ svc_row(item, car) }}{% endfor %}
+            </div>
+
+            <div class="card-c card-pad mt-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h2 class="h4 m-0"><i class="fas fa-history text-muted-c"></i> سجل الصيانة</h2>
+                    {% if spent %}<span class="chip chip-pri">صرفت {{ spent|money }}</span>{% endif %}
+                </div>
+                {% for row in log %}
+                    <div class="log-row">
+                        <span class="svc-ic"><i class="fas {{ PLAN[row.service].icon }}"></i></span>
+                        <div class="flex-grow-1 min-w-0">
+                            <b>{{ PLAN[row.service].name }}</b>
+                            <small>{{ row.day|full_date }} · عند {{ row.km|num }} كم{% if row.center_name %} · {{ row.center_name }}{% endif %}{% if row.note %} · {{ row.note }}{% endif %}</small>
+                        </div>
+                        {% if row.cost %}<b class="num">{{ row.cost|money }}</b>{% endif %}
+                        <form method="post" action="{{ url_for('log_delete', car_id=car.id, log_id=row.id) }}" data-confirm="تمسح السجل ده؟">
+                            {{ csrf() }}<button class="btn-link-c danger" type="submit" aria-label="مسح السجل"><i class="far fa-trash-alt"></i></button>
+                        </form>
+                    </div>
+                {% else %}
+                    <p class="text-muted-c mb-0">لسه مفيش سجلات. سجّل آخر صيانة عملتها من الفورم.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside>
+            <div class="card-c card-pad log-form" id="log">
+                <h2 class="h5 mb-3"><i class="fas fa-plus-circle"></i> سجّل صيانة</h2>
+                <form method="post" class="d-grid gap-3" data-validate>
+                    {{ csrf() }}
+                    <div data-field>
+                        <label class="form-label" for="service">نوع الصيانة</label>
+                        <select class="form-select" id="service" name="service" required>
+                            {% for key, name, icon, km, months in MAINTENANCE_PLAN %}<option value="{{ key }}" {{ 'selected' if (form.service or preset) == key }}>{{ name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6" data-field>
+                            <label class="form-label" for="day">التاريخ</label>
+                            <input class="form-control" id="day" name="day" type="date" max="{{ today }}" value="{{ form.day or today }}" required>
+                        </div>
+                        <div class="col-6" data-field>
+                            <label class="form-label" for="km">العدّاد وقتها</label>
+                            <input class="form-control" id="km" name="km" type="number" min="0" value="{{ form.km or car.km }}" required>
+                        </div>
+                    </div>
+                    <div data-field>
+                        <label class="form-label" for="cost">التكلفة <small class="text-muted-c">(اختياري)</small></label>
+                        <input class="form-control" id="cost" name="cost" type="number" min="0" value="{{ form.cost }}" placeholder="بالجنيه">
+                    </div>
+                    <div>
+                        <label class="form-label" for="center_id">عملتها فين؟ <small class="text-muted-c">(اختياري)</small></label>
+                        <select class="form-select" id="center_id" name="center_id">
+                            <option value="">مركز مش موجود في القايمة</option>
+                            {% for c in centers %}<option value="{{ c.id }}" {{ 'selected' if form.center_id == c.id|string }}>{{ c.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="note">ملاحظة <small class="text-muted-c">(اختياري)</small></label>
+                        <input class="form-control" id="note" name="note" maxlength="200" value="{{ form.note }}" placeholder="مثلًا: زيت 10W-40">
+                    </div>
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> سجّل</button>
+                </form>
+            </div>
+
+            <details class="card-c card-pad mt-3 edit-car">
+                <summary><i class="fas fa-pen"></i> تعديل بيانات العربية</summary>
+                <form method="post" action="{{ url_for('car_edit', car_id=car.id) }}" class="d-grid gap-2 mt-3" data-validate>
+                    {{ csrf() }}
+                    <select class="form-select" name="brand" aria-label="الماركة" required>{% for b in BRANDS %}<option {{ 'selected' if car.brand == b }}>{{ b }}</option>{% endfor %}</select>
+                    <input class="form-control" name="model" value="{{ car.model }}" aria-label="الموديل" required maxlength="40">
+                    <input class="form-control" name="year" type="number" value="{{ car.year }}" aria-label="سنة الصنع" required min="1980" max="{{ year_now + 1 }}">
+                    <input class="form-control" name="km" type="number" value="{{ car.km }}" aria-label="العدّاد" required min="0">
+                    <input class="form-control" name="plate" value="{{ car.plate or '' }}" aria-label="رقم اللوحة" maxlength="20">
+                    <button class="btn btn-soft" type="submit">حفظ</button>
+                </form>
+                <form method="post" action="{{ url_for('car_delete', car_id=car.id) }}" class="mt-3" data-confirm="هتشيل العربية دي وكل سجل الصيانة بتاعها. متأكد؟" data-confirm-label="شيلها">
+                    {{ csrf() }}<button class="btn-link-c danger" type="submit"><i class="far fa-trash-alt"></i> شيل العربية من الجراج</button>
+                </form>
+            </details>
+        </aside>
+    </div>
+</section>
+{% endblock %}

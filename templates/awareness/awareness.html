@@ -1,0 +1,72 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, tip_card, light_card, empty with context %}
+{% block title %}التوعية{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='awareness/awareness.css') }}">{% endblock %}
+
+{% block content %}
+{% call page_head('التوعية بالصيانة', 'نصايح بسيطة، ومعنى لمبات التابلوه، وجدول الصيانة الدورية. الوقاية أرخص من التصليح.', 'fa-lightbulb') %}
+    <a class="btn btn-acc" href="#lights"><i class="fas fa-exclamation-triangle"></i> لمبات التابلوه</a>
+    <a class="btn btn-glass" href="#plan"><i class="fas fa-calendar-check"></i> جدول الصيانة</a>
+{% endcall %}
+
+<section class="section-sm">
+    <div class="container">
+        <div class="why-grid">
+            <div class="why"><i class="fas fa-shield-alt"></i><b>أمانك على الطريق</b><span>فرامل وكاوتش ونور سليمين يعني رحلة آمنة ليك وللي حواليك.</span></div>
+            <div class="why"><i class="fas fa-hourglass-half"></i><b>عمر أطول للعربية</b><span>الموتور اللي زيته بيتغير في ميعاده بيعيش ضعف اللي بيتهمل.</span></div>
+            <div class="why"><i class="fas fa-piggy-bank"></i><b>فلوس أقل</b><span>تغيير قطعة صغيرة في ميعادها أرخص بكتير من عطل كبير بعدين.</span></div>
+        </div>
+
+        <div class="section-head mt-5">
+            <div><span class="kicker">مقالات ونصايح</span><h2>اقرا في دقيقتين</h2></div>
+        </div>
+        <div class="chips-row" aria-label="المواضيع">
+            <a href="{{ url_for('awareness') }}" class="{{ 'active' if not topic }}">الكل</a>
+            {% for key, label in TIP_TOPICS.items() %}<a href="{{ url_for('awareness', topic=key) }}" class="{{ 'active' if topic == key }}">{{ label }}</a>{% endfor %}
+        </div>
+        {% if tips %}
+            <div class="grid-3">{% for t in tips %}{{ tip_card(t) }}{% endfor %}</div>
+        {% else %}
+            {{ empty('fa-book-open', 'مفيش نصايح في الموضوع ده لسه', 'جرّب موضوع تاني.') }}
+        {% endif %}
+    </div>
+</section>
+
+<section class="section lights-section" id="lights">
+    <div class="container">
+        <div class="section-head">
+            <div><span class="kicker">لمبات التابلوه</span><h2>كل لمبة ومعناها وتعمل إيه</h2>
+                <p>اللمبة <b class="lv-red">الحمرا</b> معناها وقّف فورًا، و<b class="lv-amber">الصفرا</b> افحص في أقرب وقت، و<b class="lv-green">الخضرا</b> مجرد معلومة.</p></div>
+        </div>
+        <div class="lights-grid">{% for l in lights %}{{ light_card(l) }}{% endfor %}</div>
+    </div>
+</section>
+
+<section class="section" id="plan">
+    <div class="container">
+        <div class="section-head">
+            <div><span class="kicker">الصيانة الدورية</span><h2>جدول الصيانة التقريبي</h2><p>اعمل الصيانة لما توصل للكيلومترات أو للمدة، أيهما أقرب. وارجع دايمًا لكتالوج عربيتك.</p></div>
+            <a class="btn btn-primary" href="{{ url_for('garage') }}"><i class="fas fa-warehouse"></i> تابع عربيتك في جراجي</a>
+        </div>
+        <div class="table-wrap">
+            <table class="table-c">
+                <thead><tr><th>الصيانة</th><th>كل كام كيلو</th><th>أو كل</th><th>ليه مهمة؟</th></tr></thead>
+                <tbody>
+                    {% set why = {'oil': 'بيحمي الموتور من الاحتكاك والسخونية.', 'air_filter': 'بيوفّر بنزين وبيحافظ على قوة الموتور.',
+                                  'tires': 'بيطوّل عمر الكاوتش وبيخلّي العربية ثابتة.', 'brakes': 'أهم حاجة في أمانك.',
+                                  'spark': 'بتسهّل الدوران وبتقلل استهلاك البنزين.', 'coolant': 'بتمنع سخونية الموتور.',
+                                  'battery': 'عشان العربية ما تعطلش الصبح.', 'ac': 'تكييف أبرد واستهلاك أقل.'} %}
+                    {% for key, name, icon, km, months in MAINTENANCE_PLAN %}
+                        <tr>
+                            <td><span class="cell-title"><i class="fas {{ icon }} text-muted-c ms-1"></i> {{ name }}</span></td>
+                            <td class="num">{{ (km|num ~ ' كم') if km else '—' }}</td>
+                            <td>{{ months }} شهور</td>
+                            <td class="cell-sub">{{ why[key] }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, csrf with context %}
+{% block title %}الأقسام{% endblock %}
+
+{% block content %}
+{{ page_head('الأقسام', 'أقسام الخدمات (ميكانيكا، كهرباء، تكييف…) وأقسام قطع الغيار (بطاريات، كاوتش…).', 'fa-layer-group') }}
+<section class="section-sm">
+    <div class="container admin-split">
+        <form method="post" class="side-form card-c card-pad {{ 'editing' if editing }}" data-validate>
+            {{ csrf() }}
+            {% if editing %}<input type="hidden" name="edit" value="{{ editing.id }}">{% endif %}
+            <h2>{{ 'تعديل «' ~ editing.name ~ '»' if editing else 'قسم جديد' }}</h2>
+            <div class="choice-row">{% for k, v in KINDS.items() %}<label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if form.kind == k }}><span><i class="fas {{ KIND_ICONS[k] }}"></i> {{ v }}</span></label>{% endfor %}</div>
+            <div data-field><label class="form-label" for="cName">الاسم</label><input class="form-control" id="cName" name="name" value="{{ form.name }}" required minlength="2" maxlength="40"></div>
+            <div><span class="form-label d-block">الأيقونة</span>
+                <div class="icon-pick">{% for icon in CATEGORY_ICONS %}<label><input type="radio" name="icon" value="{{ icon }}" {{ 'checked' if form.icon == icon or (not form.icon and loop.first) }}><span><i class="fas {{ icon }}"></i></span><span class="visually-hidden">{{ icon }}</span></label>{% endfor %}</div></div>
+            <div><label class="form-label" for="cDesc">وصف قصير</label><input class="form-control" id="cDesc" name="description" value="{{ form.description }}" maxlength="200"></div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> {{ 'حفظ التعديل' if editing else 'أضف القسم' }}</button>
+            {% if editing %}<a class="btn btn-ghost" href="{{ url_for('admin_categories') }}">إلغاء</a>{% endif %}
+        </form>
+        <div>
+            {% for kind, label in KINDS.items() %}
+                <h2 class="h5 {{ 'mt-4' if not loop.first }} mb-3"><i class="fas {{ KIND_ICONS[kind] }} text-muted-c"></i> {{ 'أقسام الصيانة' if kind == 'service' else 'أقسام قطع الغيار' }}</h2>
+                <div class="row-list">
+                    {% for k in categories if k.kind == kind %}
+                        <div class="card-c row-item {{ 'editing' if editing and editing.id == k.id }}">
+                            <span class="row-ic {{ k.kind }}"><i class="fas {{ k.icon }}"></i></span>
+                            <div class="row-body"><h3>{{ k.name }}</h3><p>{{ k.description or '' }} · {{ k.n }} مركز</p></div>
+                            <div class="row-actions">
+                                <a class="btn btn-soft btn-sm" href="{{ url_for('admin_categories', edit=k.id) }}"><i class="fas fa-pen"></i></a>
+                                <form method="post" action="{{ url_for('category_delete', category_id=k.id) }}" data-confirm="تحذف قسم «{{ k.name }}»؟">{{ csrf() }}<button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

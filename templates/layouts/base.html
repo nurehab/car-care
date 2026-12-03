@@ -1,0 +1,163 @@
+{% from 'partials/ui.html' import avatar with context %}
+{% set ep = request.endpoint %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F6B47">
+    <title>{% block title %}{% endblock %} | {{ SITE.name }}</title>
+    {# Pick the theme before the page paints: the saved choice, otherwise the device's theme. #}
+    <script>
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem('theme'); } catch (e) {}
+            if (theme !== 'light' && theme !== 'dark') {
+                theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='common/theme.css') }}">
+    {% block page_css %}{% endblock %}
+</head>
+<body>
+    {% include 'partials/toasts.html' %}
+
+    <header class="site-header" id="siteHeader">
+        <nav class="container nav-inner" aria-label="القائمة الرئيسية">
+            {% include 'partials/brand.html' %}
+
+            <div class="nav-links" id="mainNav">
+                <a href="{{ url_for('index') }}" class="{{ 'active' if ep == 'index' }}">الرئيسية</a>
+                <a href="{{ url_for('centers', kind='service') }}" class="{{ 'active' if ep in ('centers', 'center') and request.args.get('kind') != 'parts' }}">مراكز الصيانة</a>
+                <a href="{{ url_for('centers', kind='parts') }}" class="{{ 'active' if ep == 'centers' and request.args.get('kind') == 'parts' }}">قطع الغيار</a>
+                <a href="{{ url_for('awareness') }}" class="{{ 'active' if ep in ('awareness', 'tip') }}">التوعية</a>
+                {% if current_user and current_user.role == 'user' %}
+                    <a href="{{ url_for('garage') }}" class="{{ 'active' if ep in ('garage', 'car') }}">جراجي{% if badges.due %}<span class="count" title="صيانات مستحقة">{{ badges.due }}</span>{% endif %}</a>
+                {% endif %}
+                <a href="{{ url_for('about') }}" class="{{ 'active' if ep == 'about' }}">من نحن</a>
+                {% if not current_user %}
+                    <div class="nav-links-auth d-xl-none">
+                        <a href="{{ url_for('login') }}" class="btn btn-ghost">دخول</a>
+                        <a href="{{ url_for('register') }}" class="btn btn-primary">حساب جديد</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="nav-tools">
+                <div class="clock" title="الساعة الآن (توقيت القاهرة)">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span class="clock-screen">
+                        <span class="clock-time" id="clockTime">--:--:--</span>
+                        <span class="clock-date d-none d-xxl-inline" id="clockDate"></span>
+                    </span>
+                </div>
+                <button type="button" class="icon-btn" id="themeToggle" aria-label="تبديل الوضع الليلي والنهاري" title="الوضع الليلي / النهاري">
+                    <i class="fas fa-moon"></i>
+                </button>
+                {% if current_user %}
+                    <a href="{{ url_for('notifications') }}" class="icon-btn d-none d-sm-inline-grid" aria-label="الإشعارات{% if unread %} ({{ unread }} جديد){% endif %}" title="الإشعارات">
+                        <i class="far fa-bell"></i>{% if unread %}<span class="dot">{{ unread }}</span>{% endif %}
+                    </a>
+                    <div class="dropdown">
+                        <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="حسابي">
+                            {{ avatar(current_user.name, 'sm') }}
+                            <span class="d-none d-md-inline">{{ current_user.name|first_name }}</span>
+                            <i class="fas fa-chevron-down small"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-start">
+                            <div class="dd-head">
+                                <strong>{{ current_user.name }}</strong>
+                                <small>{{ 'إدارة النظام' if current_user.role == 'admin' else (current_user.area or 'سواق') }}</small>
+                            </div>
+                            {% if current_user.role == 'admin' %}
+                                <a class="dropdown-item" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-chart-pie"></i> لوحة التحكم</a>
+                                <a class="dropdown-item" href="{{ url_for('center_form') }}"><i class="fas fa-plus"></i> إضافة مركز</a>
+                                <a class="dropdown-item" href="{{ url_for('admin_requests') }}"><i class="fas fa-inbox"></i> طلبات الإضافة</a>
+                            {% else %}
+                                <a class="dropdown-item" href="{{ url_for('garage') }}"><i class="fas fa-warehouse"></i> جراجي</a>
+                                <a class="dropdown-item" href="{{ url_for('favorites') }}"><i class="far fa-heart"></i> المحفوظات</a>
+                                <a class="dropdown-item" href="{{ url_for('my_requests') }}"><i class="fas fa-map-marked-alt"></i> اقترح مركز</a>
+                            {% endif %}
+                            <a class="dropdown-item" href="{{ url_for('my_profile') }}"><i class="fas fa-user-cog"></i> بياناتي</a>
+                            <a class="dropdown-item d-sm-none" href="{{ url_for('notifications') }}"><i class="far fa-bell"></i> الإشعارات{% if unread %} ({{ unread }}){% endif %}</a>
+                            <form method="post" action="{{ url_for('logout') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="dropdown-item text-danger" type="submit"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-ghost btn-sm d-none d-xl-inline-flex">دخول</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm d-none d-xl-inline-flex">حساب جديد</a>
+                {% endif %}
+                <button class="icon-btn d-xl-none" type="button" id="navToggle" aria-controls="mainNav" aria-expanded="false" aria-label="القائمة">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </nav>
+
+        {% if current_user and current_user.role == 'admin' %}
+            {% set tabs = [('admin_dashboard', 'fa-chart-pie', 'التقارير', ['admin_dashboard'], 0),
+                           ('admin_centers', 'fa-tools', 'المراكز', ['admin_centers', 'center_form'], 0),
+                           ('admin_requests', 'fa-inbox', 'طلبات الإضافة', ['admin_requests'], badges.requests),
+                           ('admin_categories', 'fa-layer-group', 'الأقسام', ['admin_categories'], 0),
+                           ('admin_tips', 'fa-lightbulb', 'التوعية', ['admin_tips'], 0),
+                           ('admin_reviews', 'fa-star-half-alt', 'التقييمات والآراء', ['admin_reviews'], 0),
+                           ('admin_users', 'fa-users', 'المستخدمين', ['admin_users'], 0)] %}
+            <div class="workbar">
+                <div class="container workbar-inner">
+                    {% for endpoint, icon, label, group, badge in tabs %}
+                        <a href="{{ url_for(endpoint) }}" class="{{ 'active' if ep in group }}"><i class="fas {{ icon }}"></i> {{ label }}{% if badge %} <span class="count">{{ badge }}</span>{% endif %}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </header>
+
+    <main class="site-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    {% include 'partials/brand.html' %}
+                    <p class="footer-about">منصة بتجمعلك مراكز الصيانة ومحلات قطع الغيار الموثوقة في منطقتك، وبتفكّرك بمواعيد صيانة عربيتك عشان تمنع العطل قبل ما يحصل.</p>
+                </div>
+                <div>
+                    <h6>دوّر على</h6>
+                    <div class="footer-links">
+                        <a href="{{ url_for('centers', kind='service') }}"><i class="fas fa-tools"></i> مراكز الصيانة</a>
+                        <a href="{{ url_for('centers', kind='parts') }}"><i class="fas fa-cogs"></i> قطع الغيار</a>
+                        <a href="{{ url_for('centers', open=1) }}"><i class="fas fa-door-open"></i> مفتوح دلوقتي</a>
+                        <a href="{{ url_for('centers', sort='rating') }}"><i class="fas fa-star"></i> الأعلى تقييمًا</a>
+                    </div>
+                </div>
+                <div>
+                    <h6>اعرف أكتر</h6>
+                    <a href="{{ url_for('awareness') }}"><i class="fas fa-lightbulb"></i> نصايح الصيانة</a>
+                    <a href="{{ url_for('awareness') }}#lights"><i class="fas fa-exclamation-triangle"></i> لمبات التابلوه</a>
+                    <a href="{{ url_for('garage') }}"><i class="fas fa-warehouse"></i> جراجي وجدول الصيانة</a>
+                    <a href="{{ url_for('about') }}#feedback"><i class="far fa-comment-dots"></i> قيّم النظام</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© {{ year_now }} {{ SITE.name }}</span>
+                <span>الوقاية أرخص من التصليح <i class="fas fa-heart"></i></span>
+            </div>
+        </div>
+    </footer>
+
+    {% include 'partials/confirm_modal.html' %}
+    <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='common/app.js') }}"></script>
+    {% block page_js %}{% endblock %}
+</body>
+</html>
